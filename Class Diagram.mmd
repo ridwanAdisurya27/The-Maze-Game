@@ -1,0 +1,122 @@
+classDiagram
+%% Game container
+class Game {
+  -sf::RenderWindow window
+  -ResourceManager<sf::Texture> textures
+  -Map map
+  -Menu menu
+  -Player player
+  -std::vector<Fuel> fuels
+  -std::vector<Fireball> fireballs
+  -std::unique_ptr<Boss> boss
+  -void processEvents();
+  -void update(float deltaTime);
+  -void spawnLevelFuels(int totalFuels);
+  -void render();
+  +Game()
+  +void run()
+  +void update(float)
+  +void render()
+}
+
+%% Subsystems / entities
+class Map {
+  -std::vector<std::vector<int>> grid
+  -sf::Sprite wallSprite
+  -sf::Sprite groundSprite
+  +Map(ResourceManager<sf::Texture>& rm);
+  +void draw(sf::RenderWindow& window, sf::Vector2i playerGridPos, float lanternOil);
+  +bool loadFromFile(const std::string& filePath);
+  +bool isWall(int tileX, int tileY) const;
+  +bool isVines(int tileX, int tileY) const;
+  +bool isExit(int tileX, int tileY) const;
+  +void clearVines(int tileX, int tileY);
+  +void smashGround(int centerGridX, int centerGridY, int radiusInTiles);
+  +void updateTempTiles(float deltaTime);
+}
+
+class Menu {
+  -sf::Sprite background
+  +Menu(ResourceManager<sf::Texture>&)
+  +void draw(sf::RenderWindow&)
+  +bool checkClick(sf::Vector2i)
+}
+
+class Player {
+  -sf::Sprite sprite
+  -sf::Vector2f position
+  -sf::IntRect textureRect
+  -float player_property
+  +Player(ResourceManager<sf::Texture>& rm);
+  +void update(float deltaTime, const Map& map);    
+  +void draw(sf::RenderWindow& window);
+  +void drawHUD(sf::RenderWindow& window);
+  +void setGridPosition(int tileX, int tileY);
+  +sf::Vector2f getPosition() const;
+  +float getLanternOil() const;
+  +sf::Vector2i getGridPosition() const;
+  +void addFuelOil();
+  +sf::FloatRect getBounds() const;
+  +void takeDamage(int amount);
+}
+
+class Fuel {
+  -sf::Sprite sprite
+  -sf::Vector2i gridPos
+  -bool collected
+  +Fuel(ResourceManager<sf::Texture>& rm, sf::Vector2i gPos)
+  +void update(float deltaTime)
+  +void draw(sf::RenderWindow& window)
+  +bool isCollected() 
+  +void setCollected()
+  +sf::FloatRect getBounds() const 
+  +sf::Vector2i getGridPos() const
+}
+
+class Fireball {
+  -sf::Sprite sprite
+  -sf::Vector2f velocity
+  +Fireball(ResourceManager<sf::Texture>& rm, sf::Vector2f startPos, sf::Vector2f dir, float angleDegrees)
+  +void update(float deltaTime, Map& map)
+  +void draw(sf::RenderWindow& window)
+  +sf::FloatRect getBounds() 
+  +void destroyProyectile()
+  +bool isActive() const
+}
+
+class Boss {
+  -sf::Sprite sprite
+  -sf::Vector2f position
+  -float Boss_property
+  +Boss(ResourceManager<sf::Texture>& rm, sf::Vector2f startPos)
+  +void update(float deltaTime, sf::Vector2f playerPos, const Map& map)
+  +void draw()
+  +void drawHUD(sf::RenderWindow& window)
+  +void takeDamage(float damageAmount)
+  +sf::FloatRect getBounds() const
+  +bool isDead() const
+  +bool isDying() const
+  +BossState getState() const
+  +void drawWarningZone(sf::RenderWindow& window)
+  +sf::Vector2f getPosition() const
+}
+
+%% Associations (ownership / usage)
+Game --> ResourceManager~sf::Texture~ : owns
+Game --> Map : has
+Game --> Menu : has
+Game --> Player : has
+Game --> Fuel : manages "0..*"
+Game --> Fireball : manages "0..*"
+Game --> Boss : owns (unique_ptr)
+
+Map ..> ResourceManager~sf::Texture~ : uses
+Menu ..> ResourceManager~sf::Texture~ : uses
+Player ..> ResourceManager~sf::Texture~ : uses
+Fuel ..> ResourceManager~sf::Texture~ : uses
+Fireball ..> ResourceManager~sf::Texture~ : uses
+Boss ..> ResourceManager~sf::Texture~ : uses
+
+Player --> Map : queries (collision / tile checks)
+Fireball --> Map : collision checks
+Boss --> Map : collision/AI checks

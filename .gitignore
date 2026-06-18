@@ -1,0 +1,12 @@
+# Build artifacts
+*.o
+*.exe
+bin/*.exe
+
+# SFML Headers and Libraries
+include/SFML/
+lib/
+bin/sfml-*.dll
+
+# VS Code settings
+.vscode/
